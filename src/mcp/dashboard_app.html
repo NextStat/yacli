@@ -5626,7 +5626,28 @@
 
           if (preferredActivity) {
             focusPanel("panel-activity");
-          await readActivityResource();
+            await readActivityResource();
+          }
+
+          const preferredPrompt =
+            typeof state.bootstrap.preferredPrompt === "string"
+              ? state.bootstrap.preferredPrompt
+              : "";
+          if (preferredPrompt) {
+            focusPanel("panel-prompts");
+            await renderSelectedPrompt();
+          }
+
+          if (preferredTool && preferredTool !== "yacli.app.snapshot") {
+            focusPanel("panel-tools");
+            selectTool(preferredTool, true);
+            return;
+          }
+
+          if (!preferredResource && !preferredWorkflow && !preferredActivity && !preferredPrompt) {
+            state.bootstrap.preferredSection = "home";
+            focusPanel("panel-home");
+          }
         }
 
         async function openWorkflowNextAction() {
@@ -5743,27 +5764,6 @@
             default:
               await openWorkflowNextAction();
               break;
-          }
-        }
-
-          const preferredPrompt =
-            typeof state.bootstrap.preferredPrompt === "string"
-              ? state.bootstrap.preferredPrompt
-              : "";
-          if (preferredPrompt) {
-            focusPanel("panel-prompts");
-            await renderSelectedPrompt();
-          }
-
-          if (preferredTool && preferredTool !== "yacli.app.snapshot") {
-            focusPanel("panel-tools");
-            selectTool(preferredTool, true);
-            return;
-          }
-
-          if (!preferredResource && !preferredWorkflow && !preferredActivity && !preferredPrompt) {
-            state.bootstrap.preferredSection = "home";
-            focusPanel("panel-home");
           }
         }
 
@@ -5992,6 +5992,16 @@
             sendNotification("ui/notifications/initialized", {});
             setStatus("ready", "Host connected and app initialized");
             logEvent("ui/initialize", "host handshake completed");
+          } catch (error) {
+            const detail = error && error.message ? error.message : String(error);
+            state.hostInit = { error: detail };
+            renderHostContext();
+            setStatus("error", "Host handshake failed");
+            logEvent("initialize error", detail);
+            return;
+          }
+
+          try {
             elements.actionOpenAuthServer.addEventListener("click", openAuthIssuer);
             elements.actionOpenDocs.addEventListener("click", openDocs);
             elements.actionOpenResourceMetadata.addEventListener("click", openResourceMetadata);
@@ -6058,10 +6068,8 @@
             await restoreBootstrapFocus();
           } catch (error) {
             const detail = error && error.message ? error.message : String(error);
-            state.hostInit = { error: detail };
-            renderHostContext();
-            setStatus("error", "Host handshake failed");
-            logEvent("initialize error", detail);
+            setStatus("error", "Dashboard initialization failed");
+            logEvent("dashboard initialization error", detail);
           }
         }
 

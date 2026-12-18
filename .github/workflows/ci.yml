@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Test MCP dashboard startup
+        run: node --test tests/dashboard_startup.mjs
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update
